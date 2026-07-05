@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>管理画面</title>
+</head>
+<body>
+<div id="sidebarContainer"></div>
+<h1>管理画面</h1>
+
+<h2>ログイン履歴</h2>
+
+<table border="1">
+<thead>
+<tr>
+<th>メールアドレス</th>
+<th>日時</th>
+</tr>
+</thead>
+<h2>現在ログイン中</h2>
+
+<div id="sessions"></div>
+<tbody id="logs"></tbody>
+
+</table>
+
+<script>
+async function loadLogs() {
+
+  const res = await fetch("/admin/logs");
+
+  if (!res.ok) {
+    document.body.innerHTML = "<h2>管理者のみ閲覧できます</h2>";
+    return;
+  }
+
+  const logs = await res.json();
+
+  const tbody = document.getElementById("logs");
+
+  logs.forEach(log => {
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${log.email}</td>
+        <td>${log.time}</td>
+      </tr>
+    `;
+
+  });
+
+}
+fetch("sidebar.html")
+  .then(r => r.text())
+  .then(html => {
+    document.getElementById("sidebarContainer").innerHTML = html;
+
+    // サイドバーを読み込んでから管理者判定
+    return fetch("/me", {
+      credentials: "include"
+    });
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.email === "ryo.say0831@gmail.com") {
+      const adminBtn = document.getElementById("adminBtn");
+      if (adminBtn) {
+        adminBtn.style.display = "block";
+      }
+    }
+  });
+loadLogs();
+async function loadSessions(){
+
+    const data = await fetch("/sessions",{
+        credentials:"include"
+    }).then(r=>r.json());
+
+    const box=document.getElementById("sessions");
+
+    box.innerHTML="";
+
+    data.forEach(s=>{
+
+        box.innerHTML+=`
+
+        <div class="card">
+
+        <b>${s.nickname}</b><br>
+
+        ${s.email}<br>
+
+        ${s.ip}<br>
+
+        ${s.userAgent}<br>
+
+        ログイン:${s.loginTime}<br>
+
+        最終:${s.lastSeen}
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+loadSessions();
+</script>
+
+</body>
+</html>

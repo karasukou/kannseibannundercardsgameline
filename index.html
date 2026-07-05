@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Login App</title>
+</head>
+<body>
+
+<!-- 共通PASSエリア -->
+<div id="commonArea">
+  <h2>共通PASS</h2>
+  <input id="commonPass" placeholder="common pass">
+  <button onclick="checkCommon()">OK</button>
+</div>
+
+<!-- メインメニュー（最初は隠す） -->
+<div id="menu" style="display:none;">
+
+  <button onclick="showLogin()">ログイン</button>
+  <button onclick="showSignup()">サインアップ</button>
+
+  <div id="login" style="display:none;">
+    <h3>ログイン</h3>
+    <input id="loginEmail" placeholder="email"><br>
+    <input id="loginPass" placeholder="password"><br>
+    <button onclick="login()">ログイン</button>
+  </div>
+
+  <div id="signup" style="display:none;">
+    <h3>サインアップ</h3>
+    <input id="email" placeholder="email"><br>
+    <input id="pass" placeholder="password"><br>
+    <button onclick="register()">登録</button>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

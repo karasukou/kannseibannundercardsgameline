@@ -1,0 +1,87 @@
+<h1>プロフィール</h1>
+
+<img id="preview" width="100" style="border-radius:50%">
+
+<p>ニックネーム</p>
+<input id="nickname">
+
+<p>アイコン画像</p>
+<input type="file" id="iconFile">
+
+<br><br>
+<div id="sidebarContainer"></div>
+<button onclick="save()">保存</button>
+<button onclick="logout()">ログアウト</button>
+
+<script>
+let me = null;
+
+async function load() {
+  const res = await fetch("/me", {
+    credentials: "include"
+  });
+
+  const data = await res.json();
+
+  if (!data.loggedIn) {
+    location.href = "/";
+    return;
+  }
+
+  me = data;
+
+  document.getElementById("nickname").value = data.nickname;
+  document.getElementById("preview").src = data.icon;
+}
+
+async function save() {
+  const formData = new FormData();
+
+  formData.append("nickname", document.getElementById("nickname").value);
+
+  const file = document.getElementById("iconFile").files[0];
+  if (file) {
+    formData.append("icon", file);
+  }
+
+  const res = await fetch("/profile", {
+    method: "POST",
+    credentials: "include",
+    body: formData
+  });
+
+  const data = await res.json();
+
+  if (data.ok) {
+    alert("保存しました");
+    load();
+  } else {
+    alert("保存に失敗しました");
+  }
+}
+
+function logout() {
+  location.href = "/logout";
+}
+fetch("sidebar.html")
+  .then(r => r.text())
+  .then(html => {
+    document.getElementById("sidebarContainer").innerHTML = html;
+
+    // サイドバーを読み込んでから管理者判定
+    return fetch("/me", {
+      credentials: "include"
+    });
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.email === "ryo.say0831@gmail.com") {
+      const adminBtn = document.getElementById("adminBtn");
+      if (adminBtn) {
+        adminBtn.style.display = "block";
+      }
+    }
+  });
+
+load();
+</script>

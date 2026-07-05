@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>HOME</title>
+
+<style>
+body{
+    margin:0;
+    font-family:sans-serif;
+    background:#f5f5f5;
+    margin-left:220px;
+}
+
+/* 左メニュー */
+#sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    width:200px;
+    height:100vh;
+    background:#2c2c2c;
+    color:white;
+    padding-top:20px;
+}
+
+#sidebar button{
+    width:170px;
+    margin:10px 15px;
+    padding:12px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:#444;
+    color:white;
+}
+
+#sidebar button:hover{
+    background:#666;
+}
+
+/* ヘッダー */
+#header{
+    position:fixed;
+    top:15px;
+    right:20px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+}
+
+#icon{
+    width:45px;
+    height:45px;
+    border-radius:50%;
+    object-fit:cover;
+    background:#ccc;
+}
+
+#nickname{
+    font-size:18px;
+    font-weight:bold;
+}
+
+/* 投稿 */
+#postBox{
+    margin-bottom:20px;
+}
+
+.post{
+    background:white;
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="sidebarContainer"></div>
+
+<!-- ヘッダー -->
+<div id="header">
+  <img id="icon">
+  <span id="nickname"></span>
+</div>
+
+<!-- メイン -->
+<div id="main">
+
+<h2>ホーム</h2>
+
+<!-- 投稿 -->
+<div id="postBox">
+
+  <textarea id="postText" placeholder="投稿"></textarea>
+
+  <input type="file" id="fileInput">
+
+  <button onclick="sendPost()">投稿</button>
+
+</div>
+
+<div id="posts"></div>
+
+</div>
+
+<script>
+
+/* =========================
+   投稿送信（修正版）
+========================= */
+async function sendPost(){
+
+  const text = document.getElementById("postText").value;
+  const file = document.getElementById("fileInput").files[0];
+
+  if(!text && !file) return;
+
+  const formData = new FormData();
+
+  formData.append("text", text);
+
+  if(file){
+    formData.append("file", file);
+  }
+
+  await fetch("/posts",{
+    method:"POST",
+    credentials:"include",
+    body:formData
+  });
+
+  document.getElementById("postText").value="";
+  document.getElementById("fileInput").value="";
+
+  posts.forEach((p, i) => {
+
+  container.innerHTML += `
+    <div class="post">
+      <b>${p.author || ""}</b><br>
+      ${p.text}<br>
+
+      ${p.file ? `<a href="${p.file}" download>📎DL</a>` : ""}
+
+      <br><small>${p.time}</small>
+
+      <button onclick="deletePost(${i})">🗑削除</button>
+    </div>
+  `;
+});
+}
+
+/* =========================
+   投稿取得
+========================= */
+async function loadPosts(){
+
+  const me = await fetch("/me", {
+    credentials: "include"
+  }).then(r => r.json());
+
+  const res = await fetch("/posts");
+  const posts = await res.json();
+
+  const container = document.getElementById("posts");
+  container.innerHTML = "";
+
+  posts.forEach((p, i) => {
+
+    let del = "";
+
+    // 自分の投稿 または 管理者なら削除ボタン表示
+    if (me.email === p.author || me.email === "ryo.say0831@gmail.com") {
+      del = `<button onclick="deletePost(${i})">🗑 削除</button>`;
+    }
+
+    container.innerHTML += `
+      <div class="post">
+
+        <b>${p.nickname || p.author}</b><br>
+
+        ${p.text}<br>
+
+        ${p.file ? `<a href="${p.file}" download>📎 ダウンロード</a><br>` : ""}
+
+        <small>${p.time}</small><br>
+
+        ${del}
+
+      </div>
+    `;
+  });
+
+}
+loadPosts();
+
+/* =========================
+   ユーザー情報
+========================= */
+async function loadUser(){
+
+  const res = await fetch("/me",{credentials:"include"});
+  const data = await res.json();
+
+  if(!data.loggedIn){
+    location.href="/";
+    return;
+  }
+
+  document.getElementById("nickname").textContent=data.nickname;
+
+  document.getElementById("icon").src =
+    (data.icon || "/uploads/default.png") + "?t=" + Date.now();
+}
+
+loadUser();
+
+/* =========================
+   プロフィール移動
+========================= */
+document.getElementById("header").onclick=()=>{
+  location.href="profile.html";
+};
+
+/* =========================
+   サイドバー
+========================= */
+fetch("sidebar.html")
+  .then(r=>r.text())
+  .then(html=>{
+    document.getElementById("sidebarContainer").innerHTML=html;
+
+    return fetch("/me",{credentials:"include"});
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    if(data.email==="ryo.say0831@gmail.com"){
+      const btn=document.getElementById("adminBtn");
+      if(btn) btn.style.display="block";
+    }
+  });
+
+setInterval(() => {
+  loadPosts();
+}, 3000);
+async function deletePost(index) {
+
+  if (!confirm("この投稿を削除しますか？")) return;
+
+  const res = await fetch("/deletePost", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      index: index
+    })
+  });
+
+  const data = await res.json();
+
+  if (data.ok) {
+    loadPosts(); // 一覧を更新
+  } else {
+    alert("削除できませんでした");
+  }
+}
+</script>
+
+</body>
+</html>

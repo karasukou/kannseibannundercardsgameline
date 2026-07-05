@@ -1,0 +1,93 @@
+<div id="sidebarContainer"></div>
+<h2>コメント</h2>
+
+<div id="chat"></div>
+
+<input id="text">
+<button onclick="send()">送信</button>
+
+<script>
+
+async function load(){
+
+  const me = await fetch("/me",{
+    credentials:"include"
+  }).then(r=>r.json());
+
+  const res = await fetch("/comments");
+  const data = await res.json();
+
+  const c = document.getElementById("chat");
+  c.innerHTML = "";
+
+  data.forEach((m,i)=>{
+
+    let del="";
+
+    if(me.email===m.author || me.email==="ryo.say0831@gmail.com"){
+      del=`<button onclick="deleteComment(${i})">🗑削除</button>`;
+    }
+
+    c.innerHTML += `
+      <div>
+
+        <b>${m.nickname || m.author}</b>：${m.text}
+
+        ${del}
+
+      </div>
+    `;
+
+  });
+
+}
+async function send(){
+
+  const text = document.getElementById("text").value;
+
+  await fetch("/comments",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json"
+    },
+    credentials:"include",
+    body:JSON.stringify({text})
+  });
+
+  document.getElementById("text").value="";
+  load();
+}
+
+setInterval(load, 2000);
+
+load();
+fetch("sidebar.html")
+.then(r => r.text())
+.then(html => {
+    document.getElementById("sidebarContainer").innerHTML = html;
+});
+async function deleteComment(index){
+
+  if(!confirm("コメントを削除しますか？")) return;
+
+  const res = await fetch("/deleteComment",{
+    method:"POST",
+    credentials:"include",
+    headers:{
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify({
+      index:index
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.ok){
+    load();
+  }else{
+    alert("削除できません");
+  }
+
+}
+</script>
